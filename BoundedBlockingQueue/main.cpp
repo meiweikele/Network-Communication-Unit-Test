@@ -91,7 +91,7 @@ public:
     void stop()
     {
         // 1. 创建 unique_lock，自动加锁
-        std::unique_lock<std::mutex> lock(mtx_);
+        std::unique_lock<std::mutex> lock(mut_);
         if(!is_stop)
         {
             // 2. 唤醒等待中的生产者
