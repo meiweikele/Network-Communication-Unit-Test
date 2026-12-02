@@ -41,7 +41,11 @@ public:
         // {
         //     not_full_.wait(lock);
         // }
+
         // 如果收到停止信号，直接放弃生产
+        //为什么不需要判断队列是否为空？
+        //因为生产者的任务是生产数据，而不是消费数据。
+        //一旦停止，就不允许再生产新任务。至于队列中还有多少任务，应该交给消费者处理。
         if(is_stop) return;
         //存入数据
         buffer_.push(std::move(task));  //数据量过大的情况下采用移动语义减少拷贝
@@ -67,6 +71,10 @@ public:
         // {
         //     not_empty_.wait(lock);
         // }
+
+        // 停止且队列空了，返回特殊值或抛异常，代表退出
+        //为什么需要判断队列是否为空？
+        //消费者停止后，必须确保剩余任务已经处理完毕
         // 停止且队列空了，返回特殊值或抛异常，代表退出
         if(is_stop && buffer_.empty()) {
             return -1;
@@ -82,13 +90,19 @@ public:
 
     void stop()
     {
-        std::unique_lock<std::mutex> lock(mut_); // 修改标志位也要加锁！防止数据竞争
+        // 1. 创建 unique_lock，自动加锁
+        std::unique_lock<std::mutex> lock(mtx_);
         if(!is_stop)
         {
-            not_empty_.notify_all();
+            // 2. 唤醒等待中的生产者
             not_full_.notify_all();
+            // 3. 唤醒等待中的消费者
+            not_empty_.notify_all();
+            // 4. 修改停止标志
             is_stop = true;
         }
+
+        // 5. 函数结束，lock 析构，自动释放锁
     }
 };
 
@@ -165,13 +179,15 @@ int main()
     // 4. 主线程休眠 1 秒钟，看看上面的线程并发跑得怎么样
     std::this_thread::sleep_for(std::chrono::seconds(20));
 
-    // 5. 触发停止信号
-    std::cout << "\n--- 模拟程序关闭，发送停止信号 ---\n" << std::endl;
-    queue.stop();
-
     // 6. 等待所有线程安全退出（回收资源）
     producer1.join();
     producer2.join();
+
+    // 5. 触发停止信号
+    std::cout << "\n--- 模拟程序关闭，发送停止信号 ---\n" << std::endl;
+    //确保生产者数据生成完毕
+    queue.stop();
+
     consumer1.join();
     consumer2.join();
 
