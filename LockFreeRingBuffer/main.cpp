@@ -61,7 +61,7 @@ public:
         // 2. acquire: 读生产者的写指针，确保能看到生产者最新写入的数据
         size_t current_write = write_.load(std::memory_order_acquire);
         // 3. 判断是否空了
-        if(current_read == write_)
+        if(current_read == current_write)
         {
             return false;
         }

@@ -104,7 +104,7 @@ int main()
             std::cout << "消费者成功消费:" << task << std::endl;
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
-        std::cout << "生产者消费完成" << std::endl;
+        std::cout << "消费者消费完成" << std::endl;
     });
     std::this_thread::sleep_for(std::chrono::seconds(2));
     producer.join();
